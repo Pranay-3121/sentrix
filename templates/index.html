@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTRIX — Smart Surveillance</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Syne:wght@600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060a12;--s1:#0c1220;--s2:#111827;--s3:#1a2235;
+  --b1:rgba(255,255,255,0.06);--b2:rgba(255,255,255,0.1);
+  --accent:#3B82F6;--a2:#60A5FA;--ag:rgba(59,130,246,0.15);
+  --danger:#EF4444;--dg:rgba(239,68,68,0.12);
+  --warn:#F59E0B;--ok:#10B981;--og:rgba(16,185,129,0.12);
+  --text:#E2E8F0;--t2:#94A3B8;--t3:#475569;
+  --mono:'IBM Plex Mono',monospace;
+  --display:'Syne',sans-serif;
+  --body:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--body);height:100vh;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(59,130,246,0.01) 3px,rgba(59,130,246,0.01) 4px);pointer-events:none;z-index:9999}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--b2)}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:50px;background:var(--s1);border-bottom:1px solid var(--b1);position:relative;flex-shrink:0}
+.header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.3}
+.logo{font-family:var(--display);font-size:16px;font-weight:800;letter-spacing:4px;display:flex;align-items:center;gap:10px}
+.logo-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.logo-sub{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:2px}
+.hdr-right{display:flex;align-items:center;gap:16px}
+.sys-dot{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;color:var(--t3)}
+.dot{width:5px;height:5px;border-radius:50%}
+.dot-ok{background:var(--ok);box-shadow:0 0 5px var(--ok)}
+.dot-warn{background:var(--warn)}
+.clock{font-family:var(--mono);font-size:13px;color:var(--a2);letter-spacing:1px}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:255px 1fr 295px;height:calc(100vh - 50px)}
+
+/* Sidebar */
+.sidebar{background:var(--s1);border-right:1px solid var(--b1);overflow-y:auto;display:flex;flex-direction:column}
+.sec{padding:14px;border-bottom:1px solid var(--b1)}
+.sec-label{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--t3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--b2)}
+
+/* Tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:12px}
+.tab{padding:6px 2px;text-align:center;background:var(--s3);border:1px solid var(--b1);color:var(--t3);font-family:var(--mono);font-size:9px;letter-spacing:1px;cursor:pointer;border-radius:3px;transition:all 0.15s}
+.tab.active{background:var(--ag);border-color:var(--accent);color:var(--a2)}
+.src-form{display:none}.src-form.active{display:block}
+
+/* Fields */
+.field{margin-bottom:9px}
+.field label{display:block;font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:4px;letter-spacing:1px;text-transform:uppercase}
+.field input{width:100%;padding:7px 9px;background:var(--s3);border:1px solid var(--b1);color:var(--text);font-family:var(--mono);font-size:11px;outline:none;border-radius:3px;transition:border-color 0.15s}
+.field input:focus{border-color:var(--accent)}
+.field input[type="file"]{padding:5px;font-size:10px;color:var(--t2);cursor:pointer}
+
+/* Buttons */
+.btn{width:100%;padding:8px;background:var(--accent);border:none;color:#fff;font-family:var(--mono);font-size:10px;letter-spacing:2px;cursor:pointer;border-radius:4px;transition:all 0.15s;text-transform:uppercase}
+.btn:hover{background:var(--a2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(59,130,246,0.3)}
+.btn-sm{width:auto;padding:5px 11px;font-size:9px;margin-top:6px;margin-right:4px}
+.btn-ghost{background:transparent;border:1px solid var(--b2);color:var(--t2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--a2);background:var(--ag);transform:none;box-shadow:none}
+.btn-red{background:transparent;border:1px solid rgba(239,68,68,0.3);color:#F87171}
+.btn-red:hover{border-color:var(--danger);background:var(--dg);transform:none;box-shadow:none}
+
+/* Stream list */
+.stream-item{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;margin-bottom:3px;background:var(--s3);border:1px solid var(--b1);border-radius:4px;cursor:pointer;transition:all 0.15s}
+.stream-item:hover{border-color:var(--b2)}
+.stream-item.active{border-color:var(--accent);background:var(--ag)}
+.stream-name{font-family:var(--mono);font-size:10px;color:var(--a2)}
+.stream-live{width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 5px var(--ok)}
+
+/* Zone saved */
+.zone-item{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--s3);border:1px solid var(--b1);border-radius:3px;margin-bottom:3px}
+.zone-item span{font-family:var(--mono);font-size:9px;color:var(--a2);flex:1}
+.zone-pts{font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:5px}
+
+/* Feed */
+.feed{display:flex;flex-direction:column;background:#030508}
+.feed-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;height:42px;background:var(--s1);border-bottom:1px solid var(--b1);flex-shrink:0}
+.feed-label{font-family:var(--mono);font-size:11px;color:var(--t2);letter-spacing:2px}
+.feed-actions{display:flex;gap:6px}
+.feed-btn{padding:4px 10px;background:var(--s2);border:1px solid var(--b1);color:var(--t3);font-family:var(--mono);font-size:9px;letter-spacing:1px;cursor:pointer;border-radius:3px;transition:all 0.15s}
+.feed-btn:hover{border-color:var(--accent);color:var(--a2)}
+.anomaly-bar{display:none;padding:6px 14px;background:rgba(239,68,68,0.08);border-bottom:1px solid rgba(239,68,68,0.3);font-family:var(--mono);font-size:10px;color:var(--danger);letter-spacing:2px;animation:ablink 0.6s step-end infinite}
+@keyframes ablink{0%,100%{opacity:1}50%{opacity:0.4}}
+.feed-viewport{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#main-feed{width:100%;height:100%;object-fit:contain;display:none}
+.placeholder{text-align:center;color:var(--t3);font-family:var(--mono);font-size:12px;letter-spacing:2px}
+.placeholder .ico{font-size:40px;display:block;margin-bottom:10px;opacity:0.2}
+.corner{position:absolute;width:16px;height:16px;border-color:var(--accent);border-style:solid;opacity:0.3}
+.tl{top:8px;left:8px;border-width:2px 0 0 2px}
+.tr{top:8px;right:8px;border-width:2px 2px 0 0}
+.bl{bottom:8px;left:8px;border-width:0 0 2px 2px}
+.br{bottom:8px;right:8px;border-width:0 2px 2px 0}
+#zone-canvas{display:none;position:fixed;cursor:crosshair;z-index:1000}
+
+/* Right panel */
+.rpanel{background:var(--s1);border-left:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden}
+.rp-sec{padding:14px;border-bottom:1px solid var(--b1)}
+.rp-scroll{flex:1;overflow-y:auto;padding:14px}
+
+/* Stats */
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat-box{background:var(--s2);border:1px solid var(--b1);border-radius:5px;padding:10px;text-align:center}
+.stat-val{font-family:var(--mono);font-size:26px;color:var(--accent);text-shadow:0 0 15px rgba(59,130,246,0.3);display:block;font-weight:500}
+.stat-lbl{font-size:9px;color:var(--t3);letter-spacing:2px;text-transform:uppercase;margin-top:2px;display:block}
+.density-badge{display:inline-block;padding:3px 9px;font-family:var(--mono);font-size:10px;letter-spacing:2px;border:1px solid currentColor;border-radius:3px}
+.d-Low{color:var(--ok)}.d-Medium{color:var(--warn)}.d-High{color:#F97316}
+.d-Critical{color:var(--danger);animation:ablink 0.5s step-end infinite}
+canvas#count-chart{width:100%;height:64px;background:var(--s2);border:1px solid var(--b1);border-radius:4px;margin-bottom:12px}
+
+/* Analysis cards */
+.analysis-card{background:var(--s2);border:1px solid var(--b1);border-left:3px solid var(--accent);border-radius:4px;padding:10px;margin-bottom:7px;animation:slideIn 0.3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.ac-summary{font-size:11px;line-height:1.5;color:var(--text);margin-bottom:7px}
+.ac-meta{display:flex;gap:5px;flex-wrap:wrap}
+.tag{padding:2px 6px;border:1px solid var(--b1);font-family:var(--mono);font-size:9px;color:var(--t2);border-radius:2px}
+.tag-risk{color:var(--a2);border-color:rgba(59,130,246,0.3)}
+.tag-beh{color:var(--warn);border-color:rgba(245,158,11,0.3)}
+.ac-action{font-size:10px;color:var(--a2);margin-top:5px;font-family:var(--mono)}
+.risk-Safe,.risk-Low{border-left-color:var(--ok)}
+.risk-Moderate{border-left-color:var(--warn)}
+.risk-High{border-left-color:#F97316}
+.risk-Critical{border-left-color:var(--danger)}
+
+/* Alert items */
+.alert-item{padding:7px 9px;background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.15);border-left:2px solid var(--danger);border-radius:3px;margin-bottom:4px;font-size:10px;line-height:1.4;animation:slideIn 0.3s ease}
+.alert-time{font-family:var(--mono);font-size:9px;color:var(--danger);display:block;margin-bottom:2px}
+
+/* Threat banner */
+.threat-banner{background:var(--danger);color:#fff;padding:7px 9px;border-radius:3px;font-weight:700;font-size:11px;margin-bottom:7px;letter-spacing:1px;animation:ablink 0.5s step-end infinite}
+</style>
+</head>
+<body>
+
+<div style="display:flex;flex-direction:column;height:100vh">
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    SENTRIX
+    <span class="logo-sub">SURVEILLANCE v2.0</span>
+  </div>
+  <div class="hdr-right">
+    <div class="sys-dot"><div class="dot dot-ok"></div>YOLO</div>
+    <div class="sys-dot"><div class="dot dot-ok"></div>LLM</div>
+    <div class="sys-dot"><div class="dot dot-ok"></div><span id="stream-count">0 STREAMS</span></div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="layout">
+
+  <!-- Left Sidebar -->
+  <div class="sidebar">
+    <div class="sec">
+      <div class="sec-label">Input Source</div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('webcam',this)">CAM</div>
+        <div class="tab" onclick="switchTab('rtsp',this)">RTSP</div>
+        <div class="tab" onclick="switchTab('video',this)">VIDEO</div>
+        <div class="tab" onclick="switchTab('image',this)">IMAGE</div>
+      </div>
+
+      <div class="src-form active" id="form-webcam">
+        <div class="field"><label>Device Index</label><input type="number" id="cam-idx" value="0" min="0" max="9"></div>
+        <div class="field"><label>Stream ID</label><input type="text" id="cam-sid" value="cam_0"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button class="btn" onclick="startWebcam()" id="start-cam-btn">START</button>
+          <button class="btn" style="background:transparent;border:1px solid rgba(239,68,68,0.5);color:#F87171" onclick="stopCam()" id="stop-cam-btn">STOP</button>
+        </div>
+        <div id="cam-status" style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:6px;text-align:center">INACTIVE</div>
+      </div>
+
+      <div class="src-form" id="form-rtsp">
+        <div class="field"><label>RTSP URL</label><input type="text" id="rtsp-url" placeholder="rtsp://user:pass@ip:554/..."></div>
+        <div class="field"><label>Stream ID</label><input type="text" id="rtsp-sid" value="cctv_1"></div>
+        <button class="btn" onclick="startRTSP()">CONNECT</button>
+      </div>
+
+      <div class="src-form" id="form-video">
+        <div class="field"><label>Upload Video</label><input type="file" id="video-file" accept="video/*"></div>
+        <button class="btn" onclick="uploadVideo()">UPLOAD & PROCESS</button>
+      </div>
+
+      <div class="src-form" id="form-image">
+        <div class="field"><label>Upload Image</label><input type="file" id="image-file" accept="image/*"></div>
+        <button class="btn" onclick="uploadImage()">ANALYZE IMAGE</button>
+        <div id="image-result" style="display:none;margin-top:10px">
+          <img id="image-out" style="width:100%;border:1px solid var(--b1);border-radius:3px">
+          <div id="image-stats" style="font-family:var(--mono);font-size:10px;padding:5px 0;color:var(--t2)"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">Active Streams</div>
+      <div id="stream-list"><div style="color:var(--t3);font-family:var(--mono);font-size:10px">No active streams</div></div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap">
+        <button class="btn btn-sm btn-ghost btn-red" onclick="stopCurrentStream()">STOP</button>
+        <button class="btn btn-sm btn-ghost" onclick="toggleHeatmap()" id="heatmap-btn">HEATMAP: ON</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">Zone Editor</div>
+      <div class="field"><label>Zone Name</label><input type="text" id="zone-name" value="Restricted Zone"></div>
+      <div style="display:flex;flex-wrap:wrap">
+        <button class="btn btn-sm btn-ghost" onclick="startDrawZone()" id="draw-btn">✏ DRAW</button>
+        <button class="btn btn-sm btn-ghost" onclick="saveZone()">SAVE</button>
+        <button class="btn btn-sm btn-ghost btn-red" onclick="clearAllZones()">CLEAR</button>
+      </div>
+      <div class="zone-pts" id="zone-pts-info"></div>
+      <div id="zone-list" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- Center Feed -->
+  <div class="feed">
+    <div class="anomaly-bar" id="anomaly-bar">⚠ ANOMALY — <span id="anomaly-text"></span></div>
+    <div class="feed-bar">
+      <div class="feed-label" id="feed-label">NO FEED SELECTED</div>
+      <div class="feed-actions">
+        <div class="feed-btn" onclick="triggerAnalysis()">🧠 ANALYZE</div>
+        <div class="feed-btn" id="auto-tag">AUTO: SMART</div>
+      </div>
+    </div>
+    <div class="feed-viewport" id="feed-viewport">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="placeholder" id="placeholder">
+        <span class="ico">📷</span>SELECT A SOURCE TO BEGIN
+      </div>
+      <img id="main-feed" src="" alt="feed">
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="rpanel">
+    <div class="rp-sec">
+      <div class="sec-label">Live Metrics</div>
+      <div class="stat-row">
+        <div class="stat-box"><span class="stat-val" id="stat-count">0</span><span class="stat-lbl">People</span></div>
+        <div class="stat-box"><span class="stat-val" id="stat-density" style="font-size:13px;padding-top:5px"></span><span class="stat-lbl">Density</span></div>
+      </div>
+      <canvas id="count-chart"></canvas>
+    </div>
+
+    <div style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div style="padding:10px 14px 0;flex-shrink:0">
+        <div class="sec-label">AI Analysis</div>
+      </div>
+      <div id="analysis-list" style="flex:1;overflow-y:auto;padding:0 14px 14px">
+        <div style="color:var(--t3);font-family:var(--mono);font-size:10px">Awaiting analysis...</div>
+      </div>
+    </div>
+
+    <div style="max-height:200px;border-top:1px solid var(--b1)">
+      <div style="padding:10px 14px 0">
+        <div class="sec-label">Alerts <span id="alert-count" style="color:var(--danger)">0</span></div>
+      </div>
+      <div id="alert-list" style="overflow-y:auto;max-height:150px;padding:0 14px 14px">
+        <div style="color:var(--t3);font-family:var(--mono);font-size:10px">No alerts</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<canvas id="zone-canvas"></canvas>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let activeStreamId = null;
+let activeStreams   = new Set();
+let pollInterval   = null;
+let chartHistory   = [];
+let heatmapOn      = true;
+let zonePoints     = [];
+let zoneDrawing    = false;
+let savedZones     = [];
+let lastAlertTime  = '';
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toTimeString().slice(0,8);
+}, 1000);
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.src-form').forEach(f => f.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('form-' + name).classList.add('active');
+}
+
+// ── Stream controls ───────────────────────────────────────────────────────────
+async function stopCam() {
+  const sid = document.getElementById('cam-sid').value || 'cam_0';
+  await fetch('/api/stream/stop', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ stream_id: sid })
+  });
+  activeStreams.delete(sid);
+  if (activeStreamId === sid) {
+    activeStreamId = null;
+    clearInterval(pollInterval);
+    document.getElementById('main-feed').style.display = 'none';
+    document.getElementById('placeholder').style.display = 'flex';
+    document.getElementById('feed-label').textContent = 'NO FEED SELECTED';
+  }
+  document.getElementById('cam-status').textContent = 'STOPPED';
+  document.getElementById('cam-status').style.color = 'var(--danger)';
+  document.getElementById('stop-cam-btn').style.opacity = '0.4';
+  document.getElementById('start-cam-btn').style.opacity = '1';
+  updateStreamList();
+}
+async function startWebcam() {
+  const idx = +document.getElementById('cam-idx').value;
+  const sid =  document.getElementById('cam-sid').value || 'cam_0';
+  document.getElementById('cam-status').textContent = 'STARTING...';
+  document.getElementById('cam-status').style.color = 'var(--warn)';
+  await startStream({ type: 'webcam', device_index: idx, stream_id: sid });
+  document.getElementById('cam-status').textContent = 'LIVE';
+  document.getElementById('cam-status').style.color = 'var(--ok)';
+  document.getElementById('stop-cam-btn').style.opacity = '1';
+  document.getElementById('start-cam-btn').style.opacity = '0.5';
+}
+async function startRTSP() {
+  const url = document.getElementById('rtsp-url').value;
+  const sid = document.getElementById('rtsp-sid').value || 'cctv_1';
+  if (!url) return alert('Enter RTSP URL');
+  await startStream({ type: 'rtsp', url, stream_id: sid });
+}
+async function startStream(payload) {
+  const r = await fetch('/api/stream/start', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const d = await r.json();
+  if (d.error) { alert(d.error); return; }
+  activeStreams.add(payload.stream_id);
+  selectStream(payload.stream_id);
+  updateStreamList();
+}
+async function stopCurrentStream() {
+  if (!activeStreamId) return;
+  await fetch('/api/stream/stop', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ stream_id: activeStreamId })
+  });
+  activeStreams.delete(activeStreamId);
+  activeStreamId = null;
+  clearInterval(pollInterval);
+  document.getElementById('main-feed').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'flex';
+  document.getElementById('feed-label').textContent = 'NO FEED SELECTED';
+  updateStreamList();
+}
+
+// ── Video/Image upload ────────────────────────────────────────────────────────
+async function uploadVideo() {
+  const file = document.getElementById('video-file').files[0];
+  if (!file) return alert('Select a video');
+  const fd = new FormData(); fd.append('file', file);
+  const r  = await fetch('/api/upload/video', { method:'POST', body: fd });
+  const d  = await r.json();
+  if (d.error) { alert(d.error); return; }
+  activeStreams.add(d.stream_id);
+  selectStream(d.stream_id);
+  updateStreamList();
+}
+async function uploadImage() {
+  const file = document.getElementById('image-file').files[0];
+  if (!file) return alert('Select an image');
+  const fd = new FormData(); fd.append('file', file);
+  const r  = await fetch('/api/upload/image', { method:'POST', body: fd });
+  const d  = await r.json();
+  if (d.error) { alert(d.error); return; }
+  document.getElementById('image-result').style.display = 'block';
+  document.getElementById('image-out').src = 'data:image/jpeg;base64,' + d.frame;
+  document.getElementById('image-stats').textContent =
+    `People: ${d.stats.count}  |  Density: ${d.stats.density}`;
+  if (d.analysis) appendAnalysis(d.analysis);
+}
+
+// ── Stream selection & polling ────────────────────────────────────────────────
+function selectStream(sid) {
+  activeStreamId = sid;
+  document.getElementById('feed-label').textContent = sid.toUpperCase();
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('main-feed').style.display = 'block';
+  updateStreamList();
+  clearInterval(pollInterval);
+  pollInterval = setInterval(pollFrame, 100);
+  setInterval(pollStats, 2000);
+}
+async function pollFrame() {
+  if (!activeStreamId) return;
+  try {
+    const r = await fetch('/api/frame/' + activeStreamId);
+    if (!r.ok) return;
+    const d = await r.json();
+    document.getElementById('main-feed').src = 'data:image/jpeg;base64,' + d.frame;
+    updateLiveStats(d.stats);
+  } catch(e) {}
+}
+async function pollStats() {
+  try {
+    const r = await fetch('/api/stats');
+    const d = await r.json();
+    if (d.alerts?.length)   updateAlerts(d.alerts);
+    if (d.analyses?.length) {
+      document.getElementById('analysis-list').innerHTML = '';
+      d.analyses.slice(0,5).forEach(appendAnalysis);
+    }
+    if (activeStreamId && d.history[activeStreamId]) {
+      chartHistory = d.history[activeStreamId];
+      drawChart();
+    }
+    updateStreamList();
+  } catch(e) {}
+}
+function updateLiveStats(stats) {
+  if (!stats) return;
+  document.getElementById('stat-count').textContent = stats.count ?? 0;
+  const dl = stats.density || 'Low';
+  document.getElementById('stat-density').innerHTML =
+    `<span class="density-badge d-${dl}">${dl.toUpperCase()}</span>`;
+  const bar = document.getElementById('anomaly-bar');
+  if (stats.is_anomaly) {
+    bar.style.display = 'block';
+    document.getElementById('anomaly-text').textContent = stats.anomaly_msg || '';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+// ── Chart ─────────────────────────────────────────────────────────────────────
+function drawChart() {
+  const canvas = document.getElementById('count-chart');
+  const ctx    = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth; canvas.height = 64;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  if (!chartHistory.length) return;
+  const max  = Math.max(...chartHistory, 1);
+  const step = w / (chartHistory.length - 1 || 1);
+  ctx.beginPath();
+  ctx.strokeStyle = '#3B82F6'; ctx.lineWidth = 1.5;
+  ctx.shadowBlur = 6; ctx.shadowColor = '#3B82F6';
+  chartHistory.forEach((v,i) => {
+    const x = i * step, y = h - (v / max) * (h - 8) - 4;
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.fillStyle = 'rgba(59,130,246,0.07)';
+  chartHistory.forEach((v,i) => {
+    const x = i*step, y = h-(v/max)*(h-8)-4;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.lineTo((chartHistory.length-1)*step,h); ctx.lineTo(0,h);
+  ctx.closePath(); ctx.fill();
+}
+
+// ── Analysis cards ────────────────────────────────────────────────────────────
+function appendAnalysis(a) {
+  const list = document.getElementById('analysis-list');
+  if (list.children[0]?.style.color === 'var(--t3)') list.innerHTML = '';
+  const risk = (a.risk_level||'').split(' ')[0];
+  const div  = document.createElement('div');
+  div.className = `analysis-card risk-${risk}`;
+  const anomalies = (a.anomalies_observed||[]).join(', ') || '';
+
+  // Threat banner — shown only when reasoning.py's image-vision threat
+  // check flags a possible weapon/fight (threat_flag != "none"). See
+  // reasoning.py _I schema / _THREAT_LABELS for the honesty caveat:
+  // this is a best-effort vision-LLM judgment on a single frame, not a
+  // certified weapon-detection model.
+  const threatBanner = (a.threat_flag && a.threat_flag !== 'none')
+    ? `<div class="threat-banner">🚨 THREAT DETECTED: ${a.threat_flag.toUpperCase()}</div>`
+    : '';
+
+  div.innerHTML = `
+    ${threatBanner}
+    <div class="ac-summary">${a.scene_summary||''}</div>
+    <div class="ac-meta">
+      <span class="tag tag-risk">${a.risk_level||'?'}</span>
+      <span class="tag tag-beh">${a.crowd_behavior||'?'}</span>
+      <span class="tag">${a.timestamp||''}</span>
+      <span class="tag">👥 ${a.people_count??'?'}</span>
+      ${a.trigger ? `<span class="tag">${a.trigger}</span>` : ''}
+      ${a.source ? `<span class="tag" style="color:${a.source.startsWith('llm') ? 'var(--ok)' : 'var(--warn)'}">${a.source.startsWith('llm') ? '🤖 ' : '📐 '}${a.source}</span>` : ''}
+    </div>
+    ${anomalies ? `<div style="font-size:9px;color:var(--warn);margin-top:5px;font-family:var(--mono)">⚠ ${anomalies}</div>` : ''}
+    ${a.recommended_action && a.recommended_action!=='No action needed' ?
+      `<div class="ac-action">→ ${a.recommended_action}</div>` : ''}
+  `;
+  list.insertBefore(div, list.firstChild);
+}
+
+// ── Alerts ────────────────────────────────────────────────────────────────────
+function updateAlerts(alerts) {
+  if (!alerts.length || alerts[0].time === lastAlertTime) return;
+  lastAlertTime = alerts[0].time;
+  const list = document.getElementById('alert-list');
+  list.innerHTML = '';
+  document.getElementById('alert-count').textContent = alerts.length;
+  alerts.forEach(a => {
+    const div = document.createElement('div');
+    div.className = 'alert-item';
+    div.innerHTML = `<span class="alert-time">⚠ ${a.time} [${a.stream_id}]</span>${a.message}`;
+    list.appendChild(div);
+  });
+}
+
+// ── Stream list ───────────────────────────────────────────────────────────────
+function updateStreamList() {
+  const el = document.getElementById('stream-list');
+  document.getElementById('stream-count').textContent = activeStreams.size + ' STREAMS';
+  if (!activeStreams.size) {
+    el.innerHTML = '<div style="color:var(--t3);font-family:var(--mono);font-size:10px">No active streams</div>';
+    return;
+  }
+  el.innerHTML = '';
+  activeStreams.forEach(sid => {
+    const div = document.createElement('div');
+    div.className = 'stream-item' + (sid === activeStreamId ? ' active' : '');
+    div.innerHTML = `<span class="stream-name">${sid}</span><span class="stream-live"></span>`;
+    div.onclick = () => selectStream(sid);
+    el.appendChild(div);
+  });
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+async function toggleHeatmap() {
+  const r = await fetch('/api/toggle_heatmap', { method:'POST' });
+  const d = await r.json();
+  heatmapOn = d.heatmap;
+  document.getElementById('heatmap-btn').textContent = 'HEATMAP: ' + (heatmapOn ? 'ON' : 'OFF');
+}
+async function triggerAnalysis() {
+  if (!activeStreamId) return alert('No active stream');
+  const btn = document.querySelector('.feed-btn');
+  btn.textContent = '⏳ ANALYZING';
+  const r = await fetch('/api/analyze/' + activeStreamId, { method:'POST' });
+  const d = await r.json();
+  btn.textContent = '🧠 ANALYZE';
+  if (!d.error) appendAnalysis(d);
+}
+
+// ── Zone editor ───────────────────────────────────────────────────────────────
+function startDrawZone() {
+  if (!activeStreamId) { alert('Start a stream first'); return; }
+  zoneDrawing = !zoneDrawing;
+  zonePoints  = [];
+  const btn    = document.getElementById('draw-btn');
+  const canvas = document.getElementById('zone-canvas');
+  const feed   = document.getElementById('main-feed');
+  if (zoneDrawing) {
+    btn.textContent = '⏹ STOP';
+    btn.style.borderColor = 'var(--danger)';
+    const rect = feed.getBoundingClientRect();
+    canvas.style.cssText = `display:block;position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;z-index:1000;cursor:crosshair`;
+    canvas.width  = rect.width;
+    canvas.height = rect.height;
+    canvas.onclick = (e) => {
+      const r  = canvas.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top)  / r.height;
+      zonePoints.push([px, py]);
+      drawZoneCanvas();
+      document.getElementById('zone-pts-info').textContent = `${zonePoints.length} points — save when done`;
+    };
+  } else {
+    btn.textContent = '✏ DRAW';
+    btn.style.borderColor = '';
+    canvas.style.display = 'none';
+    document.getElementById('zone-pts-info').textContent = '';
+  }
+}
+function drawZoneCanvas() {
+  const canvas = document.getElementById('zone-canvas');
+  const ctx    = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if (!zonePoints.length) return;
+  ctx.beginPath();
+  ctx.strokeStyle = '#EF4444'; ctx.fillStyle = 'rgba(239,68,68,0.12)'; ctx.lineWidth = 2;
+  zonePoints.forEach(([px,py],i) => {
+    const x = px*canvas.width, y = py*canvas.height;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  zonePoints.forEach(([px,py]) => {
+    ctx.beginPath(); ctx.fillStyle = '#EF4444';
+    ctx.arc(px*canvas.width, py*canvas.height, 4, 0, Math.PI*2); ctx.fill();
+  });
+}
+async function saveZone() {
+  if (zonePoints.length < 3) { alert('Draw at least 3 points'); return; }
+  if (!activeStreamId) { alert('No active stream'); return; }
+  const name = document.getElementById('zone-name').value || 'Zone';
+  const pts  = zonePoints.map(([px,py]) => [Math.round(px*1000), Math.round(py*1000)]);
+  savedZones.push({ name, pts, color:[0,120,255], alert:true, pct:true });
+  await fetch('/api/zones/' + activeStreamId, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(savedZones)
+  });
+  zonePoints = []; zoneDrawing = false;
+  document.getElementById('draw-btn').textContent = '✏ DRAW';
+  document.getElementById('draw-btn').style.borderColor = '';
+  document.getElementById('zone-canvas').style.display = 'none';
+  document.getElementById('zone-pts-info').textContent = '';
+  updateZoneList();
+}
+async function clearAllZones() {
+  if (!activeStreamId) return;
+  savedZones = [];
+  await fetch('/api/zones/' + activeStreamId, { method:'DELETE' });
+  updateZoneList();
+}
+function updateZoneList() {
+  const el = document.getElementById('zone-list');
+  el.innerHTML = savedZones.map(z =>
+    `<div class="zone-item"><span>${z.name} (${z.pts.length} pts)</span></div>`
+  ).join('');
+}
+drawChart();
+</script>
+</body>
+</html>

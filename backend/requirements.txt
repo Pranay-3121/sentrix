@@ -1,0 +1,10 @@
+flask>=3.0.0
+opencv-python>=4.9.0
+ultralytics>=8.1.0
+google-genai>=1.0.0
+python-dotenv>=1.0.0
+numpy>=1.26.0
+werkzeug>=3.0.0
+torch>=2.0.0
+torchvision>=0.15.0
+lap>=0.4.0

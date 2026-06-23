@@ -1,0 +1,20 @@
+﻿# Environment & secrets
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+env/
+*.egg-info/
+
+# YOLO model weights (large - re-download via Ultralytics, or share separately)
+*.pt
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
